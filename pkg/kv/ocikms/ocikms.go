@@ -17,9 +17,11 @@ package ocikms
 import (
 	"context"
 	"encoding/base64"
+	"os"
 
 	"emperror.dev/errors"
 	"github.com/oracle/oci-go-sdk/v65/common"
+	"github.com/oracle/oci-go-sdk/v65/common/auth"
 	"github.com/oracle/oci-go-sdk/v65/keymanagement"
 
 	"github.com/bank-vaults/bank-vaults/pkg/kv"
@@ -35,10 +37,23 @@ type ociKms struct {
 
 var _ kv.Service = &ociKms{}
 
+func configurationProvider() (common.ConfigurationProvider, error) {
+	if os.Getenv(auth.ResourcePrincipalVersionEnvVar) != "" {
+		return auth.OkeWorkloadIdentityConfigurationProvider()
+	}
+
+	return common.DefaultConfigProvider(), nil
+}
+
 // New creates a new kv.Service encrypted by Oracle KMS
 func New(store kv.Service, keyOCID, endpoint string) (kv.Service, error) {
+	provider, err := configurationProvider()
+	if err != nil {
+		return nil, errors.Wrap(err, "error creating oracle configuration provider")
+	}
+
 	client, err := keymanagement.NewKmsCryptoClientWithConfigurationProvider(
-		common.DefaultConfigProvider(),
+		provider,
 		endpoint,
 	)
 	if err != nil {
