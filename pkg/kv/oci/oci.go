@@ -20,9 +20,11 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
 
 	"emperror.dev/errors"
 	"github.com/oracle/oci-go-sdk/v65/common"
+	"github.com/oracle/oci-go-sdk/v65/common/auth"
 	"github.com/oracle/oci-go-sdk/v65/objectstorage"
 
 	"github.com/bank-vaults/bank-vaults/pkg/kv"
@@ -37,11 +39,24 @@ type ociStorage struct {
 	prefix    string
 }
 
+func configurationProvider() (common.ConfigurationProvider, error) {
+	if os.Getenv(auth.ResourcePrincipalVersionEnvVar) != "" {
+		return auth.OkeWorkloadIdentityConfigurationProvider()
+	}
+
+	return common.DefaultConfigProvider(), nil
+}
+
 // New creates a new kv.Service backed by Oracle OCI Object Storage
 func New(namespace, bucket, prefix string) (kv.Service, error) {
-	client, err := objectstorage.NewObjectStorageClientWithConfigurationProvider(common.DefaultConfigProvider())
+	provider, err := configurationProvider()
 	if err != nil {
-		slog.Error(fmt.Sprintf("error creating oracle object storage client: %s", err.Error()))
+		return nil, errors.Wrap(err, "error creating oracle configuration provider")
+	}
+
+	client, err := objectstorage.NewObjectStorageClientWithConfigurationProvider(provider)
+	if err != nil {
+		return nil, errors.Wrap(err, "error creating oracle object storage client")
 	}
 
 	return &ociStorage{client: &client, namespace: namespace, bucket: bucket, prefix: prefix}, nil
