@@ -115,5 +115,5 @@ func (oci *ociStorage) Set(ctx context.Context, key string, val []byte) error {
 }
 
 func objectNameWithPrefix(prefix, key string) string {
-	return fmt.Sprintf("%s/%s", prefix, key)
+	return fmt.Sprintf("%s%s", prefix, key)
 }

@@ -89,3 +89,43 @@ func TestNewReturnsClientError(t *testing.T) {
 	assert.Contains(t, err.Error(), "error creating oracle object storage client")
 	assert.Contains(t, err.Error(), "resourcePrincipalSessionTokens")
 }
+
+func TestObjectNameWithPrefix(t *testing.T) {
+	tests := []struct {
+		name   string
+		prefix string
+		key    string
+		want   string
+	}{
+		{
+			name:   "prefix with trailing slash",
+			prefix: "vault-keys/",
+			key:    "vault-root",
+			want:   "vault-keys/vault-root",
+		},
+		{
+			name:   "empty prefix",
+			prefix: "",
+			key:    "vault-root",
+			want:   "vault-root",
+		},
+		{
+			name:   "slash prefix",
+			prefix: "/",
+			key:    "vault-root",
+			want:   "/vault-root",
+		},
+		{
+			name:   "prefix without trailing slash",
+			prefix: "vault-keys",
+			key:    "vault-root",
+			want:   "vault-keysvault-root",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, objectNameWithPrefix(tt.prefix, tt.key))
+		})
+	}
+}
